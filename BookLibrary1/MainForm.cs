@@ -2,12 +2,15 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using BookLibrary1.Pages;
 
 namespace BookLibrary1
 {
     public class MainForm : Form
     {
-        private TabControl tabs;
+        private Panel sidebar = null!;
+        private Panel contentPanel = null!;
+        private Label pageTitle = null!;
 
         public MainForm()
         {
@@ -20,33 +23,61 @@ namespace BookLibrary1
             Size = new Size(1200, 750);
             MinimumSize = new Size(950, 600);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(245, 247, 250);
+
+            BackColor = ThemeManager.Background;
+            ForeColor = ThemeManager.TextColor;
+
+            // Боковое меню
+            sidebar = new Panel
+            {
+                Name = "sidebar",
+                Dock = DockStyle.Left,
+                Width = 235,
+                BackColor = ThemeManager.SidebarBackground
+            };
+
+            Label logo = new Label
+            {
+                Text = "BookLibrary",
+                ForeColor = ThemeManager.TextColor,
+                BackColor = ThemeManager.SidebarBackground,
+                Font = new Font("Segoe UI", 20, FontStyle.Bold),
+                Dock = DockStyle.Top,
+                Height = 85,
+                TextAlign = ContentAlignment.MiddleCenter
+            };
+
+            sidebar.Controls.Add(logo);
 
             // Верхняя панель
             Panel header = new Panel
             {
+                Name = "header",
                 Dock = DockStyle.Top,
                 Height = 65,
-                BackColor = Color.FromArgb(35, 55, 80)
+                BackColor = ThemeManager.PanelBackground
             };
 
-            Label title = new Label
+            pageTitle = new Label
             {
-                Text = "BookLibrary",
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 19, FontStyle.Bold),
+                Text = "Главная",
+                Font = new Font("Segoe UI", 16, FontStyle.Bold),
+                ForeColor = ThemeManager.TextColor,
                 AutoSize = true,
-                Location = new Point(20, 15)
+                Location = new Point(25, 17)
             };
 
             Label userInfo = new Label
             {
                 Text = "Пользователь: Администратор",
-                ForeColor = Color.White,
                 Font = new Font("Segoe UI", 10),
+                ForeColor = ThemeManager.SecondaryText,
                 AutoSize = true,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
+
+            header.Controls.Add(pageTitle);
+            header.Controls.Add(userInfo);
 
             header.Resize += (s, e) =>
             {
@@ -54,182 +85,307 @@ namespace BookLibrary1
                     header.Width - userInfo.Width - 25, 23);
             };
 
-            header.Controls.Add(title);
-            header.Controls.Add(userInfo);
-
-            // Вкладки
-            tabs = new TabControl
+            // Область страниц
+            contentPanel = new Panel
             {
+                Name = "contentPanel",
                 Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 10)
+                BackColor = ThemeManager.Background
             };
 
-            // 1. Каталог
-            AddTab(
+            // Разделы меню
+            string[] menuItems =
+            {
+                "Главная",
                 "Каталог книг",
-                new string[] { "ID", "Название", "Автор", "Год", "ISBN", "Доступно" },
-                new string[] { "Добавить книгу", "Изменить", "Удалить", "Обновить" },
-                true
-            );
-
-            // 2. Заявки
-            AddTab(
                 "Заявки",
-                new string[] { "ID", "Читатель", "Книга", "Дата", "Статус" },
-                new string[] { "Одобрить", "Отклонить", "Отменить", "Обновить" }
-            );
-
-            // 3. Выдача
-            AddTab(
                 "Выдача книг",
-                new string[] { "ID", "Читатель", "Книга", "Инвентарный номер", "Дата выдачи", "Срок возврата" },
-                new string[] { "Оформить выдачу", "Обновить" }
-            );
-
-            // 4. Возврат
-            AddTab(
                 "Возврат книг",
-                new string[] { "ID", "Читатель", "Книга", "Дата выдачи", "Срок возврата" },
-                new string[] { "Оформить возврат", "Обновить" },
-                true
-            );
-
-            // 5. Просрочки
-            AddTab(
                 "Просрочки",
-                new string[] { "ID", "Читатель", "Книга", "Инвентарный номер", "Срок возврата", "Дней просрочки" },
-                new string[] { "Обновить" }
-            );
-
-            // 6. Квитанции
-            AddTab(
                 "Квитанции",
-                new string[] { "ID", "Номер", "Читатель", "Тип", "Статус", "Дата создания" },
-                new string[] { "Просмотреть", "Печать", "Обновить" },
-                true
-            );
-
-            // 7. Пользователи
-            AddTab(
                 "Пользователи",
-                new string[] { "ID", "ФИО", "Логин", "Роль", "Заблокирован", "Дата регистрации" },
-                new string[] { "Добавить", "Изменить", "Заблокировать", "Обновить" },
-                true
-            );
-
-            // 8. Резервное копирование
-            AddTab(
                 "Резервные копии",
-                new string[] { "Название файла", "Дата создания", "Размер", "Статус" },
-                new string[] { "Создать копию", "Восстановить", "Обновить" }
-            );
-
-            Controls.Add(tabs);
-            Controls.Add(header);
-        }
-
-        private void AddTab(
-            string tabName,
-            string[] columns,
-            string[] buttons,
-            bool showSearch = false)
-        {
-            TabPage page = new TabPage(tabName)
-            {
-                BackColor = Color.White
+                "Настройки"
             };
 
-            // Панель управления
-            Panel toolbar = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 65,
-                BackColor = Color.FromArgb(248, 249, 252)
-            };
+            int y = 105;
 
-            int x = 10;
-
-            // Поиск
-            if (showSearch)
-            {
-                TextBox search = new TextBox
-                {
-                    Location = new Point(x, 17),
-                    Size = new Size(210, 30),
-                    Font = new Font("Segoe UI", 10),
-                    PlaceholderText = "Поиск..."
-                };
-
-                toolbar.Controls.Add(search);
-                x += 220;
-            }
-
-            // Кнопки
-            foreach (string buttonName in buttons)
+            foreach (string item in menuItems)
             {
                 Button button = new Button
                 {
-                    Text = buttonName,
-                    Location = new Point(x, 13),
-                    Size = new Size(125, 35),
-                    BackColor = Color.FromArgb(45, 105, 165),
-                    ForeColor = Color.White,
+                    Name = "menuButton_" + item,
+                    Text = item,
+                    Location = new Point(10, y),
+                    Size = new Size(215, 43),
+                    Font = new Font("Segoe UI", 10),
+                    ForeColor = ThemeManager.TextColor,
+                    BackColor = ThemeManager.SidebarBackground,
                     FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Segoe UI", 9)
+                    TextAlign = ContentAlignment.MiddleLeft,
+                    Padding = new Padding(15, 0, 0, 0),
+                    Cursor = Cursors.Hand
                 };
 
                 button.FlatAppearance.BorderSize = 0;
+                button.FlatAppearance.MouseOverBackColor =
+                    ThemeManager.ButtonColor;
 
                 button.Click += (sender, e) =>
                 {
-                    MessageBox.Show(
-                        "Функция «" + buttonName +
-                        "» будет подключена к серверному API.",
-                        "BookLibrary",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information
-                    );
+                    ShowPage(item);
                 };
 
-                toolbar.Controls.Add(button);
-                x += 135;
+                sidebar.Controls.Add(button);
+                y += 47;
             }
 
-            // Таблица
-            DataGridView grid = new DataGridView
+            Controls.Add(contentPanel);
+            Controls.Add(header);
+            Controls.Add(sidebar);
+
+            ShowPage("Главная");
+        }
+
+        // Переключение страниц
+        private void ShowPage(string pageName)
+        {
+            contentPanel.Controls.Clear();
+            pageTitle.Text = pageName;
+
+            if (pageName == "Главная")
+            {
+                DashboardPage page = new DashboardPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Каталог книг")
+            {
+                BooksPage page = new BooksPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Заявки")
+            {
+                RequestsPage page = new RequestsPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Выдача книг")
+            {
+                LoansPage page = new LoansPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Возврат книг")
+            {
+                ReturnsPage page = new ReturnsPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Просрочки")
+            {
+                OverduePage page = new OverduePage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Квитанции")
+            {
+                ReceiptsPage page = new ReceiptsPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Пользователи")
+            {
+                UsersPage page = new UsersPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Резервные копии")
+            {
+                BackupsPage page = new BackupsPage
+                {
+                    Dock = DockStyle.Fill
+                };
+
+                contentPanel.Controls.Add(page);
+            }
+            else if (pageName == "Настройки")
+            {
+                CreateSettingsPage();
+            }
+        }
+
+        // Страница настроек
+        private void CreateSettingsPage()
+        {
+            Panel settingsPanel = new Panel
             {
                 Dock = DockStyle.Fill,
-                BackgroundColor = Color.White,
-                BorderStyle = BorderStyle.None,
-                AllowUserToAddRows = false,
-                AllowUserToDeleteRows = false,
-                ReadOnly = true,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                MultiSelect = false,
-                RowHeadersVisible = false,
-                Font = new Font("Segoe UI", 10),
-                ColumnHeadersHeight = 40,
-                RowTemplate = { Height = 35 }
+                AutoScroll = true,
+                BackColor = ThemeManager.Background
             };
 
-            grid.EnableHeadersVisualStyles = false;
-            grid.ColumnHeadersDefaultCellStyle.BackColor =
-                Color.FromArgb(230, 236, 244);
-            grid.ColumnHeadersDefaultCellStyle.ForeColor =
-                Color.FromArgb(35, 55, 80);
-            grid.ColumnHeadersDefaultCellStyle.Font =
-                new Font("Segoe UI", 10, FontStyle.Bold);
-
-            foreach (string column in columns)
+            Label title = new Label
             {
-                grid.Columns.Add(column, column);
-            }
+                Text = "Настройки приложения",
+                Font = new Font("Segoe UI", 20, FontStyle.Bold),
+                ForeColor = ThemeManager.TextColor,
+                Location = new Point(25, 25),
+                AutoSize = true
+            };
 
-            page.Controls.Add(grid);
-            page.Controls.Add(toolbar);
+            Label description = new Label
+            {
+                Text = "Информация о приложении и подключении",
+                Font = new Font("Segoe UI", 11),
+                ForeColor = ThemeManager.SecondaryText,
+                Location = new Point(28, 75),
+                AutoSize = true
+            };
 
-            tabs.TabPages.Add(page);
+            // Информация о приложении
+            Panel infoPanel = new Panel
+            {
+                Location = new Point(25, 120),
+                Size = new Size(650, 310),
+                BackColor = ThemeManager.PanelBackground
+            };
+
+            Label appTitle = new Label
+            {
+                Text = "Информация о приложении",
+                Font = new Font("Segoe UI", 13, FontStyle.Bold),
+                ForeColor = ThemeManager.TextColor,
+                Location = new Point(20, 20),
+                AutoSize = true
+            };
+
+            Label appInfo = new Label
+            {
+                Text = "Название: BookLibrary\n" +
+                       "Версия: 1.0\n" +
+                       "Тип приложения: Windows Forms\n" +
+                       "Назначение: Управление библиотекой",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = ThemeManager.SecondaryText,
+                Location = new Point(20, 60),
+                AutoSize = true
+            };
+
+            Label userTitle = new Label
+            {
+                Text = "Текущий пользователь",
+                Font = new Font("Segoe UI", 13, FontStyle.Bold),
+                ForeColor = ThemeManager.TextColor,
+                Location = new Point(20, 155),
+                AutoSize = true
+            };
+
+            Label userInfo = new Label
+            {
+                Text = "Пользователь: Администратор\n" +
+                       "Роль: Администратор",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = ThemeManager.SecondaryText,
+                Location = new Point(20, 195),
+                AutoSize = true
+            };
+
+            Label themeTitle = new Label
+            {
+                Text = "Внешний вид",
+                Font = new Font("Segoe UI", 13, FontStyle.Bold),
+                ForeColor = ThemeManager.TextColor,
+                Location = new Point(20, 250),
+                AutoSize = true
+            };
+
+            Label themeInfo = new Label
+            {
+                Text = "Текущая тема: Тёмно-синяя",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = ThemeManager.SecondaryText,
+                Location = new Point(20, 285),
+                AutoSize = true
+            };
+
+            infoPanel.Controls.Add(appTitle);
+            infoPanel.Controls.Add(appInfo);
+            infoPanel.Controls.Add(userTitle);
+            infoPanel.Controls.Add(userInfo);
+            infoPanel.Controls.Add(themeTitle);
+            infoPanel.Controls.Add(themeInfo);
+
+            // Информация о сервере
+            Panel serverPanel = new Panel
+            {
+                Location = new Point(25, 450),
+                Size = new Size(650, 150),
+                BackColor = ThemeManager.PanelBackground
+            };
+
+            Label serverTitle = new Label
+            {
+                Text = "Подключение к серверу",
+                Font = new Font("Segoe UI", 13, FontStyle.Bold),
+                ForeColor = ThemeManager.TextColor,
+                Location = new Point(20, 20),
+                AutoSize = true
+            };
+
+            Label serverAddress = new Label
+            {
+                Text = "Адрес API: Пока не настроен",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = ThemeManager.SecondaryText,
+                Location = new Point(20, 60),
+                AutoSize = true
+            };
+
+            Label serverStatus = new Label
+            {
+                Text = "Состояние: Сервер не подключён",
+                Font = new Font("Segoe UI", 10),
+                ForeColor = Color.Orange,
+                Location = new Point(20, 95),
+                AutoSize = true
+            };
+
+            serverPanel.Controls.Add(serverTitle);
+            serverPanel.Controls.Add(serverAddress);
+            serverPanel.Controls.Add(serverStatus);
+
+            settingsPanel.Controls.Add(title);
+            settingsPanel.Controls.Add(description);
+            settingsPanel.Controls.Add(infoPanel);
+            settingsPanel.Controls.Add(serverPanel);
+
+            contentPanel.Controls.Add(settingsPanel);
         }
     }
 }
